@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicle Rental System </title>
+    <style>
+        /* Base Styles & Dark Mode UI  */
+        :root {
+            --bg-color: #121212;
+            --text-color: #ffffff;
+            --accent-color: #007bff;
+            --card-bg: #1e1e1e;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        /* Navigation */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 50px;
+            background-color: var(--card-bg);
+            border-bottom: 1px solid #333;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+
+        .login-btn {
+            background-color: var(--accent-color);
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        .login-btn:hover {
+            background-color: #0056b3;
+        }
+
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            padding: 100px 20px;
+            background: linear-gradient(rgba(18, 18, 18, 0.9), rgba(18, 18, 18, 0.9)), url('https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80') no-repeat center center/cover;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            max-width: 800px;
+            margin: 0 auto 30px auto;
+            color: #cccccc;
+        }
+
+        /* Features Section */
+        .features {
+            padding: 60px 50px;
+            text-align: center;
+        }
+
+        .features h2 {
+            font-size: 2.5rem;
+            margin-bottom: 40px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: 10px;
+            border: 1px solid #333;
+            transition: transform 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-10px);
+        }
+
+        .card h3 {
+            color: var(--accent-color);
+            margin-bottom: 15px;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 20px;
+            background-color: var(--card-bg);
+            border-top: 1px solid #333;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">AutoFleet Manager</div>
+        <a href="login.html" class="login-btn">Staff / Admin Login</a>
+    </header>
+
+    <section class="hero">
+        <h1>Professional Vehicle Rental Management </h1>
+        <p>Streamline the management of fleets (cars, bikes, vans, trucks) customer relations, rental transactions and financial tracking in one powerful desktop system.</p>
+        <a href="#features" class="login-btn" style="font-size: 1.2rem; padding: 15px 30px;">Explore Features</a>
+    </section>
+
+    <section id="features" class="features">
+        <h2>Core Capabilities</h2>
+        <div class="grid">
+            
+            <div class="card">
+                <h3>Centralized Database</h3>
+                <p>Maintain a centralized database for vehicles, customers and transactions to ensure enhanced operational efficiency.</p>
+            </div>
+
+            <div class="card">
+                <h3>Seamless Rentals & Returns</h3>
+                <p>Facilitate a seamless rental and return process with automated financial calculations, late fees and immediate availability updates.</p>
+            </div>
+
+            <div class="card">
+                <h3>Dashboards & Analytics</h3>
+                <p>Generate comprehensive insights through dashboards and exportable reports in PDF, Excel and CSV formats.</p>
+            </div>
+
+            <div class="card">
+                <h3>QR Code Integration</h3>
+                <p>Generate scannable QR codes for vehicles to quickly retrieve details and maintenance history via mobile devices.</p>
+            </div>
+
+            <div class="card">
+                <h3>Automated Notifications</h3>
+                <p>Send automated SMS or Email reminders to customers for upcoming return dates or overdue vehicles.</p>
+            </div>
+
+            <div class="card">
+                <h3>Proactive Maintenance</h3>
+                <p>System-generated notifications when a vehicle approaches its insurance expiry or requires routine servicing.</p>
+            </div>
+
+        </div>
+    </section>
+
+    <footer>
+        <p>&copy; 2026 Vehicle Rental System. Designed for operational efficiency.</p>
+    </footer>
+
+</body>
+</html>
