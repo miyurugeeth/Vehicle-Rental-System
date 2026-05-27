@@ -193,6 +193,73 @@
         .badge-rented { background-color: rgba(240, 173, 78, 0.2); color: #f0ad4e; }
         .badge-maintenance { background-color: rgba(217, 83, 79, 0.2); color: #d9534f; }
 
+        .vehicle-form {
+            margin-bottom: 25px;
+            background-color: #1e1e1e;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .vehicle-form.hidden {
+            display: none;
+        }
+
+        .vehicle-form h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: var(--accent-color);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+        }
+
+        .form-grid label {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            color: #cccccc;
+            font-size: 0.95rem;
+        }
+
+        .form-grid input,
+        .form-grid select {
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background-color: var(--input-bg);
+            color: white;
+        }
+
+        .form-actions {
+            margin-top: 18px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn-cancel {
+            background-color: #6c757d;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .btn-cancel:hover {
+            background-color: #5a6268;
+        }
+
+        .message {
+            margin-top: 12px;
+            min-height: 24px;
+            color: #d1ecf1;
+        }
+
         .action-links a {
             color: var(--accent-color);
             text-decoration: none;
@@ -239,6 +306,27 @@
                 </div>
             </div>
 
+            <div class="vehicle-form hidden">
+                <h3>Add New Vehicle</h3>
+                <div class="form-grid">
+                    <label>Registration Number<input type="text" id="regNumber" placeholder="CAR-1234"></label>
+                    <label>Brand & Model<input type="text" id="makeModel" placeholder="Toyota Corolla"></label>
+                    <label>Type<input type="text" id="type" placeholder="Car"></label>
+                    <label>Daily Rent (LKR)<input type="number" id="dailyRent" placeholder="8000"></label>
+                    <label>Status<select id="status">
+                        <option value="Available">Available</option>
+                        <option value="Rented">Rented</option>
+                        <option value="Maintenance">Maintenance</option>
+                    </select></label>
+                    <label>Insurance Expiry<input type="date" id="insuranceExpiry"></label>
+                </div>
+                <div class="form-actions">
+                    <button class="btn-add" id="saveVehicle">Save Vehicle</button>
+                    <button class="btn-cancel" id="cancelVehicle">Cancel</button>
+                </div>
+                <div id="vehicleMessage" class="message"></div>
+            </div>
+
             <div class="table-container">
                 <table>
                     <thead>
@@ -252,7 +340,7 @@
                             <th>Actions</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="vehicleTableBody">
                         <tr>
                             <td>CAR-8890</td>
                             <td>Toyota Corolla</td>
@@ -308,5 +396,207 @@
         </div>
     </main>
 
+    <script>
+        const apiBaseUrl = "http://localhost:5022/api/vehicles";
+        const addButton = document.querySelector('.btn-add');
+        const vehicleForm = document.querySelector('.vehicle-form');
+        const saveButton = document.getElementById('saveVehicle');
+        const cancelButton = document.getElementById('cancelVehicle');
+        const messageDiv = document.getElementById('vehicleMessage');
+        const tableBody = document.getElementById('vehicleTableBody');
+        let editingId = null;
+        const searchBox = document.querySelector('.search-box');
+
+        function filterVehicles(term) {
+            const q = (term || '').toLowerCase().trim();
+            const rows = tableBody.querySelectorAll('tr');
+            rows.forEach(r => {
+                const cols = r.querySelectorAll('td');
+                if (!cols || cols.length === 0) return;
+                const reg = (cols[0].textContent || '').toLowerCase();
+                const make = (cols[1].textContent || '').toLowerCase();
+                const type = (cols[2].textContent || '').toLowerCase();
+                const combined = `${reg} ${make} ${type}`;
+                r.style.display = q === '' || combined.indexOf(q) !== -1 ? '' : 'none';
+            });
+        }
+
+        if (searchBox) {
+            searchBox.addEventListener('input', (e) => filterVehicles(e.target.value));
+        }
+        const regInput = document.getElementById('regNumber');
+        const makeModelInput = document.getElementById('makeModel');
+        const typeInput = document.getElementById('type');
+
+        // Auto-uppercase while typing
+        if (regInput) regInput.addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase(); });
+        if (makeModelInput) makeModelInput.addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase(); });
+        if (typeInput) typeInput.addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase(); });
+
+        function resetForm() {
+            document.getElementById('regNumber').value = '';
+            document.getElementById('makeModel').value = '';
+            document.getElementById('type').value = '';
+            document.getElementById('dailyRent').value = '';
+            document.getElementById('status').value = 'Available';
+            document.getElementById('insuranceExpiry').value = '';
+            messageDiv.textContent = '';
+        }
+
+        function getBadgeClass(status) {
+            if (status === 'Rented') return 'badge-rented';
+            if (status === 'Maintenance') return 'badge-maintenance';
+            return 'badge-available';
+        }
+
+        function createRow(vehicle) {
+            const row = document.createElement('tr');
+            row.dataset.id = vehicle.id;
+            row.innerHTML = `
+                <td>${(vehicle.registrationNumber||'').toUpperCase()}</td>
+                <td>${(vehicle.makeModel||'').toUpperCase()}</td>
+                <td>${(vehicle.type||'').toUpperCase()}</td>
+                <td>${Number(vehicle.dailyRent).toLocaleString()}</td>
+                <td><span class="badge ${getBadgeClass(vehicle.status)}">${vehicle.status}</span></td>
+                <td>${new Date(vehicle.insuranceExpiry).toISOString().split('T')[0]}</td>
+                <td class="action-links">
+                    <a href="#" class="edit-link">Edit</a>
+                    <a href="#" class="delete-link" style="color: #d9534f;">Delete</a>
+                </td>
+            `;
+
+            const editLink = row.querySelector('.edit-link');
+            const deleteLink = row.querySelector('.delete-link');
+
+                editLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                editingId = vehicle.id;
+                document.getElementById('regNumber').value = (vehicle.registrationNumber || '').toUpperCase();
+                document.getElementById('makeModel').value = (vehicle.makeModel || '').toUpperCase();
+                document.getElementById('type').value = (vehicle.type || '').toUpperCase();
+                document.getElementById('dailyRent').value = vehicle.dailyRent;
+                document.getElementById('status').value = vehicle.status;
+                document.getElementById('insuranceExpiry').value = new Date(vehicle.insuranceExpiry).toISOString().split('T')[0];
+                vehicleForm.classList.remove('hidden');
+                saveButton.textContent = 'Update Vehicle';
+                window.scrollTo({ top: vehicleForm.offsetTop - 20, behavior: 'smooth' });
+            });
+
+            deleteLink.addEventListener('click', async (e) => {
+                e.preventDefault();
+                if (!confirm('Delete this vehicle?')) return;
+                try {
+                    const res = await fetch(`${apiBaseUrl}/${vehicle.id}`, { method: 'DELETE' });
+                    if (res.ok || res.status === 204) {
+                        row.remove();
+                    } else {
+                        const err = await res.json();
+                        alert(err.message || 'Unable to delete vehicle.');
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert('Network error while deleting vehicle.');
+                }
+            });
+
+            return row;
+        }
+
+        async function loadVehicles() {
+            try {
+                const res = await fetch(apiBaseUrl);
+                if (!res.ok) return;
+                const vehicles = await res.json();
+                tableBody.innerHTML = '';
+                vehicles.reverse().forEach(v => { // show newest first
+                    tableBody.appendChild(createRow(v));
+                });
+            } catch (err) {
+                console.error('Failed to load vehicles', err);
+            }
+        }
+
+        addButton.addEventListener('click', () => {
+            editingId = null;
+            saveButton.textContent = 'Save Vehicle';
+            resetForm();
+            vehicleForm.classList.toggle('hidden');
+            if (!vehicleForm.classList.contains('hidden')) {
+                window.scrollTo({ top: vehicleForm.offsetTop - 20, behavior: 'smooth' });
+            }
+        });
+
+        cancelButton.addEventListener('click', () => {
+            vehicleForm.classList.add('hidden');
+            editingId = null;
+            saveButton.textContent = 'Save Vehicle';
+            resetForm();
+        });
+
+        saveButton.addEventListener('click', async () => {
+            const data = {
+                registrationNumber: document.getElementById('regNumber').value.trim().toUpperCase(),
+                makeModel: document.getElementById('makeModel').value.trim().toUpperCase(),
+                type: document.getElementById('type').value.trim().toUpperCase(),
+                dailyRent: parseFloat(document.getElementById('dailyRent').value),
+                status: document.getElementById('status').value,
+                insuranceExpiry: document.getElementById('insuranceExpiry').value
+            };
+
+            if (!data.registrationNumber || !data.makeModel || !data.type || !data.dailyRent || !data.insuranceExpiry) {
+                messageDiv.textContent = 'Please complete all fields before saving.';
+                return;
+            }
+
+            try {
+                if (!editingId) {
+                    // Create
+                    const response = await fetch(apiBaseUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                    if (!response.ok) {
+                        const error = await response.json();
+                        messageDiv.textContent = error.message || 'Unable to save vehicle.';
+                        return;
+                    }
+                    const vehicle = await response.json();
+                    const newRow = createRow(vehicle);
+                    tableBody.insertBefore(newRow, tableBody.firstChild);
+                    messageDiv.textContent = 'Vehicle saved successfully.';
+                } else {
+                    // Update
+                    data.id = editingId;
+                    const response = await fetch(`${apiBaseUrl}/${editingId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                    if (!response.ok) {
+                        const error = await response.json();
+                        messageDiv.textContent = error.message || 'Unable to update vehicle.';
+                        return;
+                    }
+                    const updated = await response.json();
+                    const oldRow = tableBody.querySelector(`tr[data-id="${editingId}"]`);
+                    const newRow = createRow(updated);
+                    if (oldRow) tableBody.replaceChild(newRow, oldRow);
+                    messageDiv.textContent = 'Vehicle updated successfully.';
+                    editingId = null;
+                    saveButton.textContent = 'Save Vehicle';
+                }
+
+                resetForm();
+                vehicleForm.classList.add('hidden');
+            } catch (err) {
+                console.error(err);
+                messageDiv.textContent = 'Network error while saving vehicle.';
+            }
+        });
+
+        // Load vehicles on page start
+        loadVehicles();
+    </script>
 </body>
 </html>
